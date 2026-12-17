@@ -50,6 +50,7 @@ namespace OpenBrowserSetup
         {
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch { }
             bool uninstall = Array.IndexOf(args, "--uninstall") >= 0;
+            bool createShortcuts = Array.IndexOf(args, "--no-shortcut") < 0;
             if (uninstall)
             {
                 RunUninstall();
@@ -80,7 +81,7 @@ namespace OpenBrowserSetup
             {
                 try
                 {
-                    Install(localZip, version, repo, delegate(string text) { }, delegate(int value) { });
+                    Install(localZip, version, repo, delegate(string text) { }, delegate(int value) { }, createShortcuts);
                 }
                 catch (Exception error)
                 {
@@ -95,7 +96,7 @@ namespace OpenBrowserSetup
             Application.Run(new SetupForm(localZip, version, repo));
         }
 
-        internal static void Install(string localZip, string version, string repo, Action<string> status, Action<int> progress)
+        internal static void Install(string localZip, string version, string repo, Action<string> status, Action<int> progress, bool createShortcuts = true)
         {
             Directory.CreateDirectory(Root);
             HideFolder(Root);
@@ -149,7 +150,7 @@ namespace OpenBrowserSetup
             status("Создаём ярлыки…");
             File.WriteAllText(Path.Combine(Root, "version.txt"), version);
             File.WriteAllText(Path.Combine(Root, "repo.txt"), repo);
-            if (Environment.GetEnvironmentVariable("OPENBROWSER_NO_SHORTCUTS") != "1")
+            if (createShortcuts && Environment.GetEnvironmentVariable("OPENBROWSER_NO_SHORTCUTS") != "1")
             {
                 CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), ProductName + ".lnk"));
                 string programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), ProductName);
@@ -361,6 +362,7 @@ namespace OpenBrowserSetup
         private readonly Label statusLabel;
         private readonly ProgressBar bar;
         private readonly Button installButton;
+        private bool createShortcuts = true;
 
         internal SetupForm(string localZip, string version, string repo)
         {
@@ -432,6 +434,12 @@ namespace OpenBrowserSetup
 
             Shown += delegate
             {
+                DialogResult shortcutAnswer = MessageBox.Show(
+                    "Создать ярлык Open Browser на рабочем столе и в меню «Пуск»?",
+                    "Ярлык",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+                createShortcuts = shortcutAnswer == DialogResult.Yes;
                 BeginInvoke(new Action(delegate
                 {
                     if (installButton.Enabled) InstallClick(installButton, EventArgs.Empty);
@@ -449,7 +457,8 @@ namespace OpenBrowserSetup
                 {
                     Program.Install(localZip, version, repo,
                         delegate(string text) { UI(delegate { statusLabel.Text = text; }); },
-                        delegate(int value) { UI(delegate { bar.Value = value; }); });
+                        delegate(int value) { UI(delegate { bar.Value = value; }); },
+                        createShortcuts);
                     UI(delegate
                     {
                         installButton.Text = "Готово";
