@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="256" height="256">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#6c1fe0" />
+      <stop offset=".45" stop-color="#b75cff" />
+      <stop offset=".8" stop-color="#f0c6ff" />
+      <stop offset="1" stop-color="#9a45ff" />
+    </linearGradient>
+    <linearGradient id="rg" x1="1" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#0076d6" />
+      <stop offset=".45" stop-color="#1ccdff" />
+      <stop offset=".8" stop-color="#cdfbff" />
+      <stop offset="1" stop-color="#38d6ff" />
+    </linearGradient>
+    <linearGradient id="starFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" />
+      <stop offset=".48" stop-color="#effdff" />
+      <stop offset="1" stop-color="#8ceaff" />
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop offset="0" stop-color="#c8f6ff" stop-opacity=".5" />
+      <stop offset=".55" stop-color="#68d8ff" stop-opacity=".14" />
+      <stop offset="1" stop-color="#68d8ff" stop-opacity="0" />
+    </radialGradient>
+    <filter id="blurStar" x="-90%" y="-90%" width="280%" height="280%">
+      <feGaussianBlur stdDeviation="2.2" result="b" />
+      <feMerge>
+        <feMergeNode in="b" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- левое крыло: внешний и внутренний клинок -->
+  <g>
+    <path d="M55 22 C27 28 13 44 13 64 C13 84 27 100 55 106" fill="none"
+      stroke="url(#lg)" stroke-width="7.5" stroke-linecap="round" />
+    <path d="M52 34 C34 41 28 52 28 64 C28 76 34 87 52 94" fill="none"
+      stroke="#d79bff" stroke-width="5" stroke-linecap="round" opacity=".95" />
+    <path d="M55 18 C25 24 10 42 10 64 C10 86 25 104 55 110" fill="none"
+      stroke="#ffe2ff" stroke-width="1.2" stroke-linecap="round" opacity=".55" />
+  </g>
+
+  <!-- правое крыло -->
+  <g transform="translate(128,0) scale(-1,1)">
+    <path d="M55 22 C27 28 13 44 13 64 C13 84 27 100 55 106" fill="none"
+      stroke="url(#rg)" stroke-width="7.5" stroke-linecap="round" />
+    <path d="M52 34 C34 41 28 52 28 64 C28 76 34 87 52 94" fill="none"
+      stroke="#8df0ff" stroke-width="5" stroke-linecap="round" opacity=".95" />
+    <path d="M55 18 C25 24 10 42 10 64 C10 86 25 104 55 110" fill="none"
+      stroke="#dcfbff" stroke-width="1.2" stroke-linecap="round" opacity=".55" />
+  </g>
+
+  <!-- центральная звезда -->
+  <g filter="url(#blurStar)">
+    <path d="M64 33 C65.9 53 67.6 58 91 64 C67.6 70 65.9 75 64 95 C62.1 75 60.4 70 37 64 C60.4 58 62.1 53 64 33 Z"
+      fill="url(#starFill)" />
+    <path d="M64 43 C65 56 66.4 59 81 64 C66.4 69 65 72 64 85 C63 72 61.6 69 47 64 C61.6 59 63 56 64 43 Z"
+      fill="#ffffff" opacity=".85" />
+    <circle cx="64" cy="64" r="4.6" fill="#ffffff" />
+  </g>
+  <circle cx="94" cy="32" r="1.5" fill="#d4f8ff" opacity=".9" />
+  <circle cx="34" cy="96" r="1.2" fill="#e9d2ff" opacity=".8" />
+</svg>

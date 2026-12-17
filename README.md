@@ -40,15 +40,14 @@ npm run pack
 
 ## Релиз и обновления
 
-1. Создайте репозиторий на GitHub и запушьте этот проект.
-2. Поставьте тег версии и отправьте его:
+1. Соберите установщик и обновлятор:
 
 ```powershell
-git tag v1.1.0
-git push origin v1.1.0
+powershell -ExecutionPolicy Bypass -File build\build-tools.ps1
 ```
 
-GitHub Actions соберёт:
+2. Соберите `OpenBrowser-App.zip` из папки приложения.
+3. Создайте релиз с тегом `v1.1.0` на GitHub и прикрепите к нему файлы:
 
 - `OpenBrowser-App.zip` — распакованное приложение;
 - `OpenBrowserSetup.exe` — установщик;

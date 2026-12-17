@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.log
+*.png
+!build/icon.png
+!build/icon.ico
+build/installer/*.exe
+build/updater/*.exe

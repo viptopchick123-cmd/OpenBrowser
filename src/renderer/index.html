@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" data-scheme="dark" data-mode="system">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' data: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; connect-src 'self';" />
+  <title>Open Browser</title>
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/panels.css" />
+</head>
+<body>
+  <!-- иконки -->
+  <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="brand-grad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#b69cff" />
+        <stop offset=".55" stop-color="#8f7bff" />
+        <stop offset="1" stop-color="#3f8cff" />
+      </linearGradient>
+      <linearGradient id="ai-grad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#8f7bff" />
+        <stop offset="1" stop-color="#3f8cff" />
+      </linearGradient>
+    </defs>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></symbol>
+    <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></symbol>
+    <symbol id="i-reload" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.4 5.7" /><path d="M20 5v6h-6" /></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" /></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+    <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+    <symbol id="i-max" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="2" /></symbol>
+    <symbol id="i-restore" viewBox="0 0 24 24"><rect x="4.5" y="7.5" width="11" height="11" rx="1.6" /><path d="M8 7.5V5.5a1 1 0 011-1h10a1 1 0 011 1v10a1 1 0 01-1 1h-2" /></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" /></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.6-3.6" /></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2 5.6L19.6 11 14 13l-2 5.6L10 13 4.4 11 10 8.6z" /><path d="M18.5 16.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" /></symbol>
+    <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><rect x="12.5" y="11.5" width="5.5" height="4.5" rx="1" /></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4" /><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5" /></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.3 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.3-3.5-8.5S9.7 5.9 12 3.5z" /></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z" /><path d="M12 10v4M12 17.2v.3" /></symbol>
+    <symbol id="i-ghost" viewBox="0 0 24 24"><path d="M5.5 19.5V9a6.5 6.5 0 0113 0v10.5l-2.2-1.7-2.2 1.7-2.1-1.7-2.2 1.7-2.1-1.7z" /><path d="M9.7 10.5h.3M14 10.5h.3" /></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 101.9-5" /><path d="M4 4v4.5h4.5" /><path d="M12 8v4.5l3 1.8" /></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="3.5" /><path d="M10.6 13L20 3.7M16.2 7.4l2.4 2.4M14 9.6l2.2 2.2" /></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6" /><path d="M5 20c.6-4 3.4-6 7-6s6.4 2 7 6" /></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l.9-4.2L16.3 4.4a2 2 0 012.8 0l.5.5a2 2 0 010 2.8L8.2 19.1z" /><path d="M14.8 6l3.2 3.2" /></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><path d="M4 7l8 6 8-6" /></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6 6.5 12 6.5 21.2 12 21.2 12 18 17.5 12 17.5 2.8 12 2.8 12z" /><circle cx="12" cy="12" r="2.6" /></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M4 4l16 16" /><path d="M9.3 9.4A3 3 0 0012 15a3 3 0 002.6-1.5" /><path d="M6.4 6.6C3.9 8.3 2.8 12 2.8 12s3.2 5.5 9.2 5.5c1.7 0 3.2-.5 4.5-1.2M17.8 15.2C20 13.5 21.2 12 21.2 12S18 6.5 12 6.5c-.9 0-1.7.1-2.5.4" /></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l.8 12.2a1.5 1.5 0 001.5 1.3h6.4a1.5 1.5 0 001.5-1.3L17.5 7" /><path d="M10 11v5.5M14 11v5.5" /></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M15 5.5A1.5 1.5 0 0013.5 4h-8A1.5 1.5 0 004 5.5v8A1.5 1.5 0 005.5 15" /></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5.5A1.5 1.5 0 0116.5 21h-11A1.5 1.5 0 014 19.5v-11A1.5 1.5 0 015.5 7H11" /></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2.2" /><circle cx="9" cy="17" r="2.2" /></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.3 4.3L19 7" /></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10M8 10.5l4 3.5 4-3.5" /><path d="M4.5 18.5h15" /></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 015 6h4l2 2.2h8A1.5 1.5 0 0120.5 9v8.5A1.5 1.5 0 0119 19H5a1.5 1.5 0 01-1.5-1.5z" /></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-7-5 15-3.2-6.2z" /><path d="M11.8 13.8L20 5" /></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" /></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 100 17c1.5 0 2-1 1.4-2-.7-1.3.2-2.5 1.7-2.5H18a2.5 2.5 0 002.5-2.5A8.5 8.5 0 0012 3.5z" /><circle cx="8" cy="10" r="1" /><circle cx="12" cy="7.6" r="1" /><circle cx="16" cy="10" r="1" /></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5" /><path d="M6.5 8h11v3.5a5.5 5.5 0 01-11 0z" /><path d="M12 17v4" /></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5M12 7.7v.3" /></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" /></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5l7 2.5v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6z" /><path d="M9 12l2.2 2.2L15.5 10" /></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 13h6l-1 8 8-10h-6z" /></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19" /></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z" /></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="11.5" rx="2" /><path d="M9 20h6M12 16.5V20" /></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5l12 7.5-12 7.5z" /></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" /></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 5v14M19 5l-10 7 10 7z" /></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z" /></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9v6h3l5 4V5L7 9z" /><path d="M16 8.5a5 5 0 010 7M18.5 6a8 8 0 010 12" /></symbol>
+    <symbol id="i-volume-off" viewBox="0 0 24 24"><path d="M4 9v6h3l5 4V5L7 9z" /><path d="M16 9l5 6M21 9l-5 6" /></symbol>
+    <symbol id="i-panel-left" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.2" /><path d="M9.5 4.5v15" /></symbol>
+    <symbol id="i-panel-right" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.2" /><path d="M14.5 4.5v15" /></symbol>
+  </svg>
+
+  <div class="app" id="app">
+    <!-- титульная строка -->
+    <header class="titlebar" id="titlebar">
+      <div class="titlebar-grip"></div>
+      <div class="window-actions">
+        <button class="winbtn" id="winMin" title="Свернуть"><svg><use href="#i-min" /></svg></button>
+        <button class="winbtn" id="winMax" title="Развернуть"><svg><use href="#i-max" /></svg></button>
+        <button class="winbtn close" id="winClose" title="Закрыть"><svg><use href="#i-close" /></svg></button>
+      </div>
+    </header>
+
+    <!-- вкладки -->
+    <div class="tabstrip">
+      <div class="tabs" id="tabs"></div>
+      <button class="newtab-btn" id="newTabBtn" title="Новая вкладка (Ctrl+T)"><svg><use href="#i-plus" /></svg></button>
+      <div class="tabstrip-space"></div>
+      <div class="mode-chip" id="modeChip" hidden>
+        <svg><use href="#i-ghost" /></svg>
+        <span>Инкогнито</span>
+      </div>
+    </div>
+
+    <!-- панель навигации -->
+    <div class="toolbar">
+      <div class="nav-group">
+        <button class="iconbtn" id="btnBack" title="Назад (Alt+←)" disabled><svg><use href="#i-back" /></svg></button>
+        <button class="iconbtn" id="btnFwd" title="Вперёд (Alt+→)" disabled><svg><use href="#i-fwd" /></svg></button>
+        <button class="iconbtn" id="btnReload" title="Обновить (Ctrl+R)"><svg><use href="#i-reload" /></svg></button>
+        <button class="iconbtn" id="btnHome" title="Домой"><svg><use href="#i-home" /></svg></button>
+      </div>
+
+      <div class="omnibox" id="omnibox">
+        <span class="omni-state" id="omniState"><svg><use href="#i-globe" /></svg></span>
+        <input id="address" spellcheck="false" autocomplete="off" placeholder="Введите в поиск…" />
+        <div class="omni-suggest" id="omniSuggest" hidden></div>
+      </div>
+
+      <div class="tool-group">
+        <button class="iconbtn" id="btnShield" title="Защита и приватность">
+          <svg><use href="#i-shield" /></svg>
+          <span class="count" id="shieldCount" hidden>0</span>
+        </button>
+        <button class="iconbtn" id="btnDownloads" title="Загрузки (Ctrl+J)">
+          <svg><use href="#i-download" /></svg>
+          <span class="count" id="dlBadge" hidden>0</span>
+        </button>
+        <button class="toolbtn ai" id="btnAi" title="Помощник">
+          <svg><use href="#i-spark" /></svg><span>ИИ</span>
+        </button>
+        <button class="iconbtn" id="btnMenu" title="Меню"><svg><use href="#i-menu" /></svg></button>
+      </div>
+    </div>
+
+    <div class="progress" id="progress"><i id="progressBar"></i></div>
+
+    <div class="work" id="work">
+      <nav class="sidebar" id="sidebar" aria-hidden="true">
+        <div class="sidebar-list" id="sidebarList"></div>
+      </nav>
+      <div class="viewport" id="viewport">
+        <div class="newtab" id="newtab">
+          <div class="nt-aurora"></div>
+          <div class="nt-inner">
+            <div class="nt-brand-wrap">
+              <div class="nt-brand" aria-label="Open Browser">
+                <img class="nt-star" src="assets/logo.png" alt="" />
+                <img class="nt-wordmark" src="assets/wordmark.svg" alt="OPEN" />
+              </div>
+              <svg class="nt-garland" viewBox="0 0 360 150" aria-hidden="true" focusable="false">
+                <path class="garland-wire" d="M6 20 C 50 92, 130 92, 180 24 C 230 92, 310 92, 354 20" />
+                <path class="garland-wire thin" d="M6 26 C 50 98, 130 98, 180 30 C 230 98, 310 98, 354 26" />
+                <g class="garland-bulb" transform="translate(28 48)" style="--c:#ff5d73;--d:0s">
+                  <line x1="0" y1="0" x2="0" y2="7" /><circle class="bulb-glow" cx="0" cy="12" r="11" fill="var(--c)" /><circle class="bulb-core" cx="0" cy="12" r="4.5" fill="var(--c)" /><circle cx="-1.4" cy="10.6" r="1.5" fill="#fff" opacity=".75" />
+                </g>
+                <g class="garland-bulb" transform="translate(54 65)" style="--c:#ffd166;--d:.25s">
+                  <line x1="0" y1="0" x2="0" y2="7" /><circle class="bulb-glow" cx="0" cy="12" r="11" fill="var(--c)" /><circle class="bulb-core" cx="0" cy="12" r="4.5" fill="var(--c)" /><circle cx="-1.4" cy="10.6" r="1.5" fill="#fff" opacity=".75" />
+                </g>
+                <g class="garland-bulb" transform="translate(81 74)" style="--c:#4fe3a8;--d:.5s">
+                  <line x1="0" y1="0" x2="0" y2="7" /><circle class="bulb-glow" cx="0" cy="12" r="11" fill="var(--c)" /><circle class="bulb-core" cx="0" cy="12" r="4.5" fill="var(--c)" /><circle cx="-1.4" cy="10.6" r="1.5" fill="#fff" opacity=".75" />
+                </g>
+                <g class="garland-bulb" transform="translate(110 73)" style="--c:#59b8ff;--d:.75s">
+                  <line x1="0" y1="0" x2="0" y2="7" /><circle class="bulb-glow" cx="0" cy="12" r="11" fill="var(--c)" /><circle class="bulb-core" cx="0" cy="12" r="4.5" fill="var(--c)" /><circle cx="-1.4" cy="10.6" r="1.5" fill="#fff" opacity=".75" />
+                </g>
+                <g class="garland-bulb" transform="translate(138 62)" style="--c:#c084fc;--d:1s">
+                  <line x1="0" y1="0" x2="0" y2="7" /><circle class="bulb-glow" cx="0" cy="12" r="11" fill="var(--c)" /><circle class="bulb-core" cx="0" cy="12" r="4.5" fill="var(--c)" /><circle cx="-1.4" cy="10.6" r="1.5" fill="#fff" opacity=".75" />
+                </g>
+                <g class="garland-bulb" transform="translate(161 46)" style="--c:#ff8fab;--d:1.25s">
+                  <line x1="0" y1="0" x2="0" y2="7" /><circle class="bulb-glow" cx="0" cy="12" r="11" fill="var(--c)" /><circle class="bulb-core" cx="0" cy="12" r="4.5" fill="var(--c)" /><circle cx="-1.4" cy="10.6" r="1.5" fill="#fff" opacity=".75" />
+                </g>
+                <g class="garland-bulb" transform="translate(180 24)" style="--c:#ffe066;--d:1.5s">
+                  <line x1="0" y1="0" x2="0" y2="7" /><circle class="bulb-glow" cx="0" cy="12" r="11" fill="var(--c)" /><circle class="bulb-core" cx="0" cy="12" r="4.5" fill="var(--c)" /><circle cx="-1.4" cy="10.6" r="1.5" fill="#fff" opacity=".75" />
+                </g>
+                <g class="garland-bulb" transform="translate(199 46)" style="--c:#4fe3a8;--d:1.75s">
+                  <line x1="0" y1="0" x2="0" y2="7" /><circle class="bulb-glow" cx="0" cy="12" r="11" fill="var(--c)" /><circle class="bulb-core" cx="0" cy="12" r="4.5" fill="var(--c)" /><circle cx="-1.4" cy="10.6" r="1.5" fill="#fff" opacity=".75" />
+                </g>
+                <g class="garland-bulb" transform="translate(222 62)" style="--c:#59b8ff;--d:2s">
+                  <line x1="0" y1="0" x2="0" y2="7" /><circle class="bulb-glow" cx="0" cy="12" r="11" fill="var(--c)" /><circle class="bulb-core" cx="0" cy="12" r="4.5" fill="var(--c)" /><circle cx="-1.4" cy="10.6" r="1.5" fill="#fff" opacity=".75" />
+                </g>
+                <g class="garland-bulb" transform="translate(250 73)" style="--c:#c084fc;--d:2.25s">
+                  <line x1="0" y1="0" x2="0" y2="7" /><circle class="bulb-glow" cx="0" cy="12" r="11" fill="var(--c)" /><circle class="bulb-core" cx="0" cy="12" r="4.5" fill="var(--c)" /><circle cx="-1.4" cy="10.6" r="1.5" fill="#fff" opacity=".75" />
+                </g>
+                <g class="garland-bulb" transform="translate(279 74)" style="--c:#ffd166;--d:2.5s">
+                  <line x1="0" y1="0" x2="0" y2="7" /><circle class="bulb-glow" cx="0" cy="12" r="11" fill="var(--c)" /><circle class="bulb-core" cx="0" cy="12" r="4.5" fill="var(--c)" /><circle cx="-1.4" cy="10.6" r="1.5" fill="#fff" opacity=".75" />
+                </g>
+                <g class="garland-bulb" transform="translate(306 65)" style="--c:#ff5d73;--d:2.75s">
+                  <line x1="0" y1="0" x2="0" y2="7" /><circle class="bulb-glow" cx="0" cy="12" r="11" fill="var(--c)" /><circle class="bulb-core" cx="0" cy="12" r="4.5" fill="var(--c)" /><circle cx="-1.4" cy="10.6" r="1.5" fill="#fff" opacity=".75" />
+                </g>
+                <g class="garland-bulb" transform="translate(332 48)" style="--c:#ff8fab;--d:3s">
+                  <line x1="0" y1="0" x2="0" y2="7" /><circle class="bulb-glow" cx="0" cy="12" r="11" fill="var(--c)" /><circle class="bulb-core" cx="0" cy="12" r="4.5" fill="var(--c)" /><circle cx="-1.4" cy="10.6" r="1.5" fill="#fff" opacity=".75" />
+                </g>
+              </svg>
+            </div>
+            <div class="nt-greeting" id="ntGreeting" hidden></div>
+            <form class="nt-search" id="ntForm" autocomplete="off">
+              <span class="nt-search-icon"><svg><use href="#i-search" /></svg></span>
+              <input id="ntInput" placeholder="Введите в поиск…" spellcheck="false" autocomplete="off" />
+              <div class="nt-suggest" id="ntSuggest" hidden></div>
+            </form>
+
+            <div class="nt-shortcuts" id="ntShortcuts"></div>
+          </div>
+        </div>
+
+        <div class="frames" id="frames"></div>
+
+        <div class="load-veil" id="loadVeil"></div>
+
+        <div class="error-layer" id="errorLayer" hidden>
+          <div class="error-card">
+            <div class="error-icon"><svg><use href="#i-plug" /></svg></div>
+            <div class="error-code" id="errCode">ERR_FAILED</div>
+            <h2 id="errTitle">Страница не загрузилась</h2>
+            <p class="error-desc" id="errDesc">Проверьте подключение к интернету и попробуйте ещё раз.</p>
+            <div class="error-url" id="errUrl"></div>
+            <div class="error-actions">
+              <button class="btn primary" id="errRetry">Обновить</button>
+              <button class="btn" id="errHome">На главную</button>
+              <button class="btn ghost" id="errSearch">Искать в интернете</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ИИ-панель -->
+      <aside class="ai-dock" id="aiDock" aria-hidden="true">
+        <header class="ai-head">
+          <div class="ai-brand">
+            <span class="ai-orb"></span>
+            <div class="ai-brand-text">
+              <b>ИИ</b>
+              <small id="aiProviderLabel">Gemini</small>
+            </div>
+          </div>
+          <div class="ai-head-actions">
+            <button class="iconbtn sm" id="aiSettings" title="Кастомизация"><svg><use href="#i-settings" /></svg></button>
+            <button class="iconbtn sm" id="aiClose" title="Закрыть"><svg><use href="#i-close" /></svg></button>
+          </div>
+        </header>
+        <div class="ai-switch" id="aiSwitch">
+          <button type="button" data-provider="gemini">Gemini</button>
+          <button type="button" data-provider="chatgpt">ChatGPT</button>
+          <button type="button" data-provider="deepseek">DeepSeek</button>
+          <button type="button" data-provider="claude">Claude</button>
+        </div>
+        <div class="ai-frame-wrap">
+          <webview id="aiFrame" class="ai-frame" partition="persist:openbrowser-ai" allowpopups></webview>
+        </div>
+      </aside>
+    </div>
+
+    <!-- островок управления медиа убран -->
+  </div>
+
+  <!-- меню -->
+  <div class="menu" id="menu" aria-hidden="true">
+    <div class="menu-profile" data-open="profile">
+      <div class="avatar" id="menuAvatar">?</div>
+      <div class="menu-profile-info">
+        <div class="menu-name" id="menuName">Гость</div>
+        <div class="menu-mail" id="menuMail">Локальный профиль</div>
+      </div>
+      <button class="iconbtn sm" data-open="profile" title="Профиль"><svg><use href="#i-edit" /></svg></button>
+    </div>
+    <div class="menu-section">
+      <button class="menu-row" data-open="profile"><svg><use href="#i-user" /></svg><span data-i18n="profile">Профиль</span><svg class="chev"><use href="#i-chev" /></svg></button>
+      <button class="menu-row" data-open="history"><svg><use href="#i-history" /></svg><span data-i18n="history">История</span><em id="menuHistoryCount">0</em></button>
+      <button class="menu-row" data-open="downloads"><svg><use href="#i-download" /></svg><span data-i18n="downloads">Загрузки</span><em id="menuDownloadCount">0</em></button>
+      <button class="menu-row" data-open="passwords"><svg><use href="#i-key" /></svg><span data-i18n="passwords">Пароли</span><em id="menuPassCount">0</em></button>
+      <button class="menu-row" data-open="plugins"><svg><use href="#i-plug" /></svg><span data-i18n="plugins">Плагины</span><em id="menuPluginState">ON</em></button>
+      <button class="menu-row" data-open="ai"><svg><use href="#i-spark" /></svg><span>Помощник</span><em>AI</em></button>
+      <button class="menu-row" data-open="privacy"><svg><use href="#i-shield" /></svg><span data-i18n="privacy">Защита и приватность</span></button>
+      <button class="menu-row" id="sidebarToggleMenu"><svg><use href="#i-panel-left" /></svg><span data-i18n="sidebar">Боковая панель</span><i class="switch" id="sidebarSwitch"></i></button>
+      <button class="menu-row" id="incognitoToggle"><svg><use href="#i-ghost" /></svg><span data-i18n="incognito">Режим инкогнито</span><i class="switch" id="incogSwitch"></i></button>
+      <button class="menu-row" data-open="settings"><svg><use href="#i-palette" /></svg><span data-i18n="settings">Настройки</span><svg class="chev"><use href="#i-chev" /></svg></button>
+    </div>
+    <div class="menu-section">
+      <button class="menu-row" id="menuNewWindow"><svg><use href="#i-plus" /></svg><span data-i18n="newtab">Новая вкладка</span><em>Ctrl T</em></button>
+      <button class="menu-row" data-open="about"><svg><use href="#i-info" /></svg><span data-i18n="about">Об Open Browser</span></button>
+      <button class="menu-row" id="menuUpdate"><svg><use href="#i-reload" /></svg><span>Проверить обновления</span></button>
+    </div>
+  </div>
+
+  <!-- стартовый экран -->
+  <div class="login" id="login">
+    <div class="login-aurora a1"></div>
+    <div class="login-aurora a2"></div>
+    <div class="login-card">
+      <h1>Как тебя зовут?</h1>
+      <form id="loginForm">
+        <input id="loginName" maxlength="32" placeholder="Например, Алекс" autocomplete="off" spellcheck="false" />
+        <button class="btn primary wide" type="submit">Войти <svg><use href="#i-arrow-right" /></svg></button>
+      </form>
+    </div>
+  </div>
+
+  <!-- панель загрузок -->
+  <aside class="dl-panel" id="dlPanel" hidden>
+    <header class="dl-head">
+      <div class="dl-title">
+        <b>Загрузки</b>
+        <small id="dlSummary">0 файлов</small>
+      </div>
+      <div class="dl-head-actions">
+        <button class="iconbtn sm" id="dlFolder" title="Открыть папку загрузок"><svg><use href="#i-folder" /></svg></button>
+        <button class="btn sm ghost" id="dlClear">Очистить</button>
+        <button class="iconbtn sm" id="dlClose" title="Закрыть"><svg><use href="#i-close" /></svg></button>
+      </div>
+    </header>
+    <div class="dl-list" id="dlList"></div>
+  </aside>
+
+  <!-- предложение сохранить пароль -->
+  <div class="savepass" id="savePass" hidden>
+    <div class="sp-icon"><svg><use href="#i-key" /></svg></div>
+    <div class="sp-main">
+      <div class="sp-title" id="spTitle">Сохранить пароль?</div>
+      <div class="sp-site" id="spSite" data-no-i18n>example.com</div>
+      <div class="sp-creds"><span id="spLogin" data-no-i18n>без логина</span><span class="sp-dots">••••••••</span></div>
+    </div>
+    <div class="sp-actions">
+      <button class="btn sm primary" id="spSave">Сохранить</button>
+      <button class="btn sm ghost" id="spLater">Не сейчас</button>
+    </div>
+  </div>
+
+  <div class="modal-root" id="modalRoot"></div>
+  <div class="toasts" id="toasts"></div>
+
+  <script src="js/themes.js"></script>
+  <script src="js/locales.js"></script>
+  <script src="js/markdown.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
