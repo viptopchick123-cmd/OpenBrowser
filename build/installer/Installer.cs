@@ -188,6 +188,8 @@ namespace OpenBrowserSetup
                     key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
                 }
             }
+            HideFolder(Root);
+            HideFolder(AppDir);
             progress(100);
             status("Готово");
         }
@@ -262,7 +264,16 @@ namespace OpenBrowserSetup
 
         private static void HideFolder(string path)
         {
-            try { File.SetAttributes(path, FileAttributes.Hidden | FileAttributes.Directory); } catch { }
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                try
+                {
+                    File.SetAttributes(path, FileAttributes.Hidden | FileAttributes.Directory);
+                    if ((File.GetAttributes(path) & FileAttributes.Hidden) != 0) return;
+                }
+                catch { }
+                Thread.Sleep(150);
+            }
         }
 
         private static string FindExe(string dir)
