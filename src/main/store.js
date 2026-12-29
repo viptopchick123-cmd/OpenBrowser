@@ -18,6 +18,62 @@ const THEMES = [
 ];
 const WALLPAPER_CHOICES = ['auto', 'none', 'city', 'aurora', 'winter', 'space', 'sunset', 'sea'];
 const LANGUAGES = ['ru', 'en', 'de', 'fr', 'es', 'it', 'pt', 'pl', 'uk', 'tr', 'zh', 'ja', 'ko'];
+/* Встроенные нейросети для панели помощника (id должны совпадать с renderer/js/ai.js). */
+const AI_BUILTINS = ['gemini', 'chatgpt', 'deepseek', 'claude', 'grok', 'copilot', 'perplexity', 'qwen', 'mistral', 'kimi', 'meta', 'gigachat'];
+const AI_DEFAULT_ENABLED = ['gemini', 'chatgpt', 'deepseek', 'claude'];
+const AI_MAX_CUSTOM = 20;
+
+function cleanAiUrl(value) {
+  let text = String(value || '').trim().slice(0, 500);
+  if (!text) return '';
+  if (!/^https?:\/\//i.test(text)) {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(text)) return '';
+    text = `https://${text.replace(/^\/+/, '')}`;
+  }
+  try {
+    const url = new URL(text);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
+    if (!url.hostname) return '';
+    return url.toString();
+  } catch {
+    return '';
+  }
+}
+
+function sanitizeAiEnabled(list) {
+  const source = Array.isArray(list) ? list : AI_DEFAULT_ENABLED;
+  return AI_BUILTINS.filter((id) => source.includes(id));
+}
+
+function sanitizeAiCustom(list) {
+  const out = [];
+  const seenIds = new Set();
+  const seenUrls = new Set();
+  for (const item of Array.isArray(list) ? list : []) {
+    if (!item || typeof item !== 'object') continue;
+    const url = cleanAiUrl(item.url);
+    if (!url) continue;
+    const key = url.replace(/\/+$/, '').toLowerCase();
+    if (seenUrls.has(key)) continue;
+    seenUrls.add(key);
+    let id = String(item.id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+    if (!id || seenIds.has(id) || AI_BUILTINS.includes(id)) {
+      id = `c_${Date.now().toString(36)}_${out.length}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+    seenIds.add(id);
+    let label = String(item.label || '').trim().slice(0, 40);
+    if (!label) {
+      try {
+        label = new URL(url).hostname.replace(/^www\./, '');
+      } catch {
+        label = 'ИИ';
+      }
+    }
+    out.push({ id, label, url });
+    if (out.length >= AI_MAX_CUSTOM) break;
+  }
+  return out;
+}
 
 const DEFAULTS = {
   version: 2,
@@ -59,7 +115,9 @@ const DEFAULTS = {
       width: 400,
       side: 'right',
       opacity: 100,
-      compact: false
+      compact: false,
+      enabled: ['gemini', 'chatgpt', 'deepseek', 'claude'],
+      custom: []
     }
   },
   history: [],
@@ -129,8 +187,15 @@ class Store {
       data.settings.sidebar = { enabled: true, side: 'left', custom: [] };
     }
     if (!Array.isArray(data.settings.sidebar.custom)) data.settings.sidebar.custom = [];
-    if (!['gemini', 'chatgpt', 'deepseek', 'claude'].includes(data.settings.ai.provider)) {
-      data.settings.ai.provider = 'gemini';
+    data.settings.ai.enabled = sanitizeAiEnabled(data.settings.ai.enabled);
+    data.settings.ai.custom = sanitizeAiCustom(data.settings.ai.custom);
+    const aiAvailable = [...data.settings.ai.enabled, ...data.settings.ai.custom.map((item) => item.id)];
+    if (!aiAvailable.length) {
+      data.settings.ai.enabled = AI_DEFAULT_ENABLED.slice();
+      aiAvailable.push(...AI_DEFAULT_ENABLED);
+    }
+    if (!aiAvailable.includes(data.settings.ai.provider)) {
+      data.settings.ai.provider = aiAvailable[0];
     }
     return data;
   }
@@ -302,15 +367,25 @@ class Store {
     }
     if (patch.ai && typeof patch.ai === 'object') {
       const current = this.data.settings.ai || {};
-      const provider = String(patch.ai.provider ?? current.provider ?? 'gemini');
+      const enabled = sanitizeAiEnabled(patch.ai.enabled ?? current.enabled);
+      const custom = sanitizeAiCustom(patch.ai.custom ?? current.custom);
+      const available = [...enabled, ...custom.map((item) => item.id)];
+      if (!available.length) {
+        enabled.push(...AI_DEFAULT_ENABLED);
+        available.push(...AI_DEFAULT_ENABLED);
+      }
+      let provider = String(patch.ai.provider ?? current.provider ?? '');
+      if (!available.includes(provider)) provider = available[0];
       next.ai = {
-        provider: ['gemini', 'chatgpt', 'deepseek', 'claude'].includes(provider) ? provider : 'gemini',
+        provider,
         model: String(patch.ai.model ?? current.model ?? ''),
         endpoint: String(patch.ai.endpoint ?? current.endpoint ?? ''),
         width: Math.min(560, Math.max(320, Number(patch.ai.width ?? current.width) || 400)),
         side: (patch.ai.side ?? current.side) === 'left' ? 'left' : 'right',
         opacity: Math.min(100, Math.max(70, Number(patch.ai.opacity ?? current.opacity) || 100)),
-        compact: Boolean(patch.ai.compact ?? current.compact)
+        compact: Boolean(patch.ai.compact ?? current.compact),
+        enabled,
+        custom
       };
     }
     this.data.settings = { ...this.data.settings, ...next };

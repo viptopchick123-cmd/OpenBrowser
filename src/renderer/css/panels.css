@@ -1158,18 +1158,26 @@ body.ai-open .toasts { right: 418px; }
 
 .ai-switch {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 10px 12px;
   border-bottom: 1px solid var(--border-soft);
+  flex: none;
 }
 .ai-switch button {
-  flex: 1;
+  flex: 1 1 60px;
+  min-width: 60px;
   height: 28px;
+  padding: 0 5px;
   border-radius: 8px;
   border: 1px solid var(--border-soft);
   background: var(--panel);
   color: var(--text-dim);
   font-size: 0.66rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
   transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
 .ai-switch button:hover { color: var(--text); border-color: var(--border); }
@@ -1177,6 +1185,65 @@ body.ai-open .toasts { right: 418px; }
   background: var(--accent-soft);
   border-color: var(--accent-line);
   color: var(--accent);
+}
+.ai-switch button.ai-add {
+  flex: 0 0 30px;
+  min-width: 30px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-style: dashed;
+  color: var(--muted);
+}
+.ai-switch button.ai-add:hover {
+  color: var(--accent);
+  border-color: var(--accent-line);
+  border-style: dashed;
+  background: var(--accent-soft);
+}
+.ai-switch button.ai-add svg { width: 13px; height: 13px; }
+
+/* выбор нейросетей */
+
+.ai-choose-list,
+.ai-choose-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ai-choose-letter {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.ai-choose-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ai-choose-form .engine-select {
+  flex: 1 1 140px;
+  min-width: 0;
+  width: auto;
+  padding-right: 10px;
+  background-image: none;
+  cursor: text;
+}
+.ai-choose-form .engine-select:focus { box-shadow: 0 0 0 3px var(--accent-soft); }
+.ai-choose-hint {
+  font-size: 0.65rem;
+  color: var(--muted);
+  line-height: 1.45;
+  margin-bottom: 10px;
 }
 .ai-dock > .ai-frame-wrap { flex: 1; min-height: 0; width: 100%; }
 .ai-frame-wrap {

@@ -1113,6 +1113,8 @@
       E.aiDock.classList.toggle('left', ai.side === 'left');
       E.aiDock.classList.toggle('compact', ai.compact === true);
     }
+    /* Набор нейросетей в панели: встроенные + свои ссылки. */
+    if (window.CBAI && window.CBAI.configure) window.CBAI.configure(ai);
 
     applyLanguage();
     renderSidebar();
@@ -2591,13 +2593,20 @@
 
       `<div class="settings-section" id="section-ai">` +
       `<h3>Провайдер ИИ</h3>` +
-      `<div class="set-row"><div class="txt"><div class="t">Помощник</div><div class="d">какой сервис открывать в панели</div></div>` +
-      `<select id="setAiProvider" class="engine-select">` +
-      `<option value="gemini"${(current.ai?.provider || 'gemini') === 'gemini' ? ' selected' : ''}>Gemini</option>` +
-      `<option value="chatgpt"${current.ai?.provider === 'chatgpt' ? ' selected' : ''}>ChatGPT</option>` +
-      `<option value="deepseek"${current.ai?.provider === 'deepseek' ? ' selected' : ''}>DeepSeek</option>` +
-      `<option value="claude"${current.ai?.provider === 'claude' ? ' selected' : ''}>Claude</option>` +
-      `</select></div>` +
+      (() => {
+        const services = aiServiceList();
+        const active = services.some((item) => item.id === current.ai?.provider) ? current.ai.provider : services[0].id;
+        return (
+          `<div class="set-row"><div class="txt"><div class="t">Помощник</div><div class="d">какой сервис открывать в панели</div></div>` +
+          `<select id="setAiProvider" class="engine-select">` +
+          services
+            .map((item) => `<option value="${esc(item.id)}"${item.id === active ? ' selected' : ''}>${esc(item.label)}</option>`)
+            .join('') +
+          `</select></div>`
+        );
+      })() +
+      `<div class="set-row"><div class="txt"><div class="t">Нейросети в панели</div><div class="d">выбрать, какие ИИ показывать в переключателе, или добавить свою</div></div>` +
+      `<button class="btn sm" id="openAiChooser">Выбрать</button></div>` +
       `<div class="set-row"><div class="txt"><div class="t">Оформление панели</div><div class="d">ширина, сторона и прозрачность</div></div>` +
       `<button class="btn sm" id="openAiSettings">Открыть</button></div>` +
       `</div>` +
@@ -2779,6 +2788,8 @@
     }
     const openAi = backdrop.querySelector('#openAiSettings');
     if (openAi) openAi.addEventListener('click', () => openAiSettings());
+    const openAiPick = backdrop.querySelector('#openAiChooser');
+    if (openAiPick) openAiPick.addEventListener('click', () => openAiChooser());
     const sideSide = backdrop.querySelector('#setSidebarSide');
     if (sideSide) {
       sideSide.addEventListener('change', (event) => {
@@ -2826,6 +2837,192 @@
     }
   }
 
+  /* ---------- нейросети в панели ---------- */
+
+  function aiServiceList() {
+    const ai = S.settings.ai || {};
+    const catalog = window.CBAI && window.CBAI.getCatalog ? window.CBAI.getCatalog() : [];
+    const defaults = (window.CBAI && window.CBAI.DEFAULT_ENABLED) || ['gemini', 'chatgpt', 'deepseek', 'claude'];
+    const enabled = Array.isArray(ai.enabled) ? ai.enabled : defaults;
+    const list = catalog
+      .filter((item) => enabled.includes(item.id))
+      .map((item) => ({ id: item.id, label: item.label }));
+    for (const item of Array.isArray(ai.custom) ? ai.custom : []) {
+      if (item && item.id && item.url) list.push({ id: item.id, label: item.label || hostOf(item.url) || 'ИИ' });
+    }
+    if (!list.length) {
+      const first = catalog.find((item) => defaults.includes(item.id)) || catalog[0];
+      if (first) list.push({ id: first.id, label: first.label });
+      else list.push({ id: 'gemini', label: 'Gemini' });
+    }
+    return list;
+  }
+
+  function aiPickState() {
+    const ai = S.settings.ai || {};
+    const catalog = window.CBAI.getCatalog();
+    const ids = catalog.map((item) => item.id);
+    const defaults = window.CBAI.DEFAULT_ENABLED || ['gemini', 'chatgpt', 'deepseek', 'claude'];
+    const enabled = (Array.isArray(ai.enabled) ? ai.enabled : defaults).filter((id) => ids.includes(id));
+    const custom = (Array.isArray(ai.custom) ? ai.custom : []).filter((item) => item && item.id && item.url);
+    return { provider: String(ai.provider || ''), enabled, custom };
+  }
+
+  /* Сохранить набор нейросетей; вернуть false, если не осталось ни одной. */
+  function commitAiPick(enabled, custom, provider) {
+    const catalog = window.CBAI.getCatalog();
+    const ids = catalog.map((item) => item.id);
+    const nextEnabled = ids.filter((id) => enabled.includes(id));
+    const nextCustom = custom.map((item) => ({ id: item.id, label: item.label, url: item.url }));
+    const available = [...nextEnabled, ...nextCustom.map((item) => item.id)];
+    if (!available.length) {
+      toast({
+        kind: 'warn',
+        text: 'Должен остаться хотя бы один ИИ',
+        sub: 'включите другой сервис, прежде чем убирать этот'
+      });
+      return false;
+    }
+    let nextProvider = String(provider || '');
+    if (!available.includes(nextProvider)) nextProvider = available[0];
+    saveSettings({ ai: { enabled: nextEnabled, custom: nextCustom, provider: nextProvider } }, true);
+    return true;
+  }
+
+  function openAiChooser() {
+    closeMenu();
+    const catalog = window.CBAI.getCatalog();
+    const backdrop = openModal({
+      title: 'Нейросети в панели',
+      sub: 'выберите, какие ИИ показывать в переключателе, или добавьте свою ссылку',
+      body:
+        `<div class="settings-section">` +
+        `<h3>Популярные</h3>` +
+        `<div class="ai-choose-list" id="aiChooseList"></div>` +
+        `</div>` +
+        `<div class="settings-section">` +
+        `<h3>Своя нейросеть</h3>` +
+        `<div class="ai-choose-form">` +
+        `<input class="engine-select" id="aiCustomName" placeholder="Название" maxlength="40" autocomplete="off" spellcheck="false" />` +
+        `<input class="engine-select" id="aiCustomUrl" placeholder="https://example.com" maxlength="500" autocomplete="off" spellcheck="false" />` +
+        `<button class="btn sm primary" id="aiCustomAdd">Добавить</button>` +
+        `</div>` +
+        `<div class="hint ai-choose-hint">Подойдёт любой сайт с чатом: укажите адрес, по которому он открывается. Название можно не заполнять — возьмём адрес сайта. Новая нейросеть сразу появится в панели.</div>` +
+        `<div class="ai-choose-custom" id="aiCustomList"></div>` +
+        `</div>`,
+      footer: `<div class="spacer"></div><button class="btn primary" data-close-2>Готово</button>`
+    });
+
+    const listEl = backdrop.querySelector('#aiChooseList');
+    const customEl = backdrop.querySelector('#aiCustomList');
+    const nameInput = backdrop.querySelector('#aiCustomName');
+    const urlInput = backdrop.querySelector('#aiCustomUrl');
+
+    const paint = () => {
+      const state = aiPickState();
+      listEl.innerHTML = catalog
+        .map((item) => {
+          const on = state.enabled.includes(item.id);
+          const letter = String(item.label || 'ИИ').charAt(0).toUpperCase();
+          return (
+            `<div class="side-set-row ai-choose-row">` +
+            `<span class="ai-choose-letter">${esc(letter)}</span>` +
+            `<div class="grow"><b>${esc(item.label)}</b><small>${esc(hostOf(item.url))}</small></div>` +
+            `<button class="switch${on ? ' on' : ''}" data-ai-toggle="${esc(item.id)}" aria-label="${esc(item.label)}"></button>` +
+            `</div>`
+          );
+        })
+        .join('');
+      customEl.innerHTML = state.custom.length
+        ? state.custom
+            .map(
+              (item) =>
+                `<div class="side-set-row">` +
+                `<span class="ai-choose-letter">${esc(String(item.label || 'ИИ').charAt(0).toUpperCase())}</span>` +
+                `<div class="grow"><b>${esc(item.label || hostOf(item.url) || 'ИИ')}</b><small>${esc(prettyUrl(item.url))}</small></div>` +
+                `<button class="iconbtn sm" data-ai-del="${esc(item.id)}" title="Убрать нейросеть"><svg><use href="#i-trash"/></svg></button>` +
+                `</div>`
+            )
+            .join('')
+        : '<div class="hint">Своих нейросетей пока нет.</div>';
+    };
+
+    listEl.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-ai-toggle]');
+      if (!button) return;
+      const id = button.dataset.aiToggle;
+      const state = aiPickState();
+      const isOn = state.enabled.includes(id);
+      const enabled = isOn ? state.enabled.filter((item) => item !== id) : [...state.enabled, id];
+      if (commitAiPick(enabled, state.custom, state.provider)) paint();
+    });
+
+    customEl.addEventListener('click', (event) => {
+      const del = event.target.closest('[data-ai-del]');
+      if (!del) return;
+      const state = aiPickState();
+      const custom = state.custom.filter((item) => item.id !== del.dataset.aiDel);
+      if (commitAiPick(state.enabled, custom, state.provider)) {
+        paint();
+        toast({ kind: 'info', text: 'Нейросеть убрана из панели' });
+      }
+    });
+
+    const addCustom = () => {
+      const raw = urlInput.value.trim();
+      if (!raw) {
+        urlInput.focus();
+        return;
+      }
+      let url = '';
+      try {
+        if (!/^https?:\/\//i.test(raw) && /^[a-z][a-z0-9+.-]*:/i.test(raw)) throw new Error('protocol');
+        const parsed = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw.replace(/^\/+/, '')}`);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('protocol');
+        url = parsed.toString();
+      } catch {
+        toast({ kind: 'error', text: 'Не похоже на адрес сайта', sub: 'пример: https://chat.example.com' });
+        urlInput.focus();
+        return;
+      }
+      const state = aiPickState();
+      const key = (value) => String(value).replace(/\/+$/, '').toLowerCase();
+      const duplicate =
+        catalog.some((item) => key(item.url) === key(url)) || state.custom.some((item) => key(item.url) === key(url));
+      if (duplicate) {
+        toast({ kind: 'info', text: 'Этот сайт уже есть в списке' });
+        return;
+      }
+      if (state.custom.length >= 20) {
+        toast({ kind: 'warn', text: 'Достигнут предел своих нейросетей', sub: 'не больше 20' });
+        return;
+      }
+      const host = hostOf(url) || 'ИИ';
+      const label = nameInput.value.trim().slice(0, 40) || host;
+      const id = `c_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      const custom = [...state.custom, { id, label, url }];
+      if (commitAiPick(state.enabled, custom, id)) {
+        nameInput.value = '';
+        urlInput.value = '';
+        paint();
+        toast({ kind: 'good', text: 'Нейросеть добавлена', sub: label });
+        nameInput.focus();
+      }
+    };
+
+    backdrop.querySelector('#aiCustomAdd').addEventListener('click', addCustom);
+    [nameInput, urlInput].forEach((input) => {
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          addCustom();
+        }
+      });
+    });
+    backdrop.querySelector('[data-close-2]').addEventListener('click', closeModal);
+    paint();
+  }
+
   function openAiSettings() {
     closeMenu();
     const ai = S.settings.ai || {};
@@ -2835,6 +3032,8 @@
     const body =
       `<div class="settings-section">` +
       `<h3>Панель помощника</h3>` +
+      `<div class="set-row"><div class="txt"><div class="t">Нейросети в панели</div><div class="d">какие ИИ показывать в переключателе</div></div>` +
+      `<button class="btn sm" id="aiChooseOpen">Выбрать</button></div>` +
       `<div class="set-row"><div class="txt"><div class="t">Ширина панели</div><div class="d">сколько места занимает помощник</div></div>` +
       `<input type="range" class="slider" id="setAiWidth" min="320" max="560" step="10" value="${width}" />` +
       `<span class="slider-val" id="aiWidthVal">${width}</span></div>` +
@@ -2849,12 +3048,13 @@
 
     const backdrop = openModal({
       title: 'Настройки ИИ',
-      sub: 'только оформление панели',
+      sub: 'оформление панели и выбор нейросетей',
       body,
       footer: `<button class="btn primary" data-close-2>Готово</button>`
     });
 
     backdrop.querySelector('[data-close-2]').addEventListener('click', closeModal);
+    backdrop.querySelector('#aiChooseOpen').addEventListener('click', () => openAiChooser());
 
     const widthInput = backdrop.querySelector('#setAiWidth');
     const opacityInput = backdrop.querySelector('#setAiOpacity');
@@ -3814,8 +4014,10 @@
     applySettings();
 
     window.CBAI.init({
+      ai: S.settings.ai,
       provider: S.settings.ai.provider,
       openSettings: openAiSettings,
+      openChooser: openAiChooser,
       onProvider: (provider) => saveSettings({ ai: { provider } }, true),
       toast
     });
