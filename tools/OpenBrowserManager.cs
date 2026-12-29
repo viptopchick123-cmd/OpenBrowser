@@ -467,7 +467,9 @@ namespace OpenBrowserManager
             {
                 ProcessStartInfo psi = new ProcessStartInfo();
                 psi.FileName = gitExe;
-                psi.Arguments = args;
+                /* PortableGit по умолчанию предлагает выбрать credential helper в отдельном окне;
+                   явно используем Git Credential Manager, чтобы push не ждал выбора */
+                psi.Arguments = "-c credential.helper= -c credential.helper=manager -c core.quotepath=false " + args;
                 psi.WorkingDirectory = projectRoot;
                 psi.UseShellExecute = false;
                 psi.CreateNoWindow = true;
