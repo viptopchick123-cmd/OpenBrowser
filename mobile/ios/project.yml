@@ -23,10 +23,16 @@ targets:
         INFOPLIST_FILE: OpenBrowser/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
-        SWIFT_VERSION: "5.0"
+        CLANG_ENABLE_OBJC_ARC: YES
         TARGETED_DEVICE_FAMILY: "1,2"
         IPHONEOS_DEPLOYMENT_TARGET: "15.0"
         CODE_SIGN_STYLE: Manual
         DEVELOPMENT_TEAM: ""
         SUPPORTS_MACCATALYST: NO
         ENABLE_BITCODE: NO
+    dependencies:
+      - sdk: Foundation.framework
+      - sdk: UIKit.framework
+      - sdk: WebKit.framework
+      - sdk: CoreGraphics.framework
+      - sdk: QuartzCore.framework
