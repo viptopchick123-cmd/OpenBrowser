@@ -1,0 +1,32 @@
+name: OpenBrowser
+options:
+  bundleIdPrefix: com.openbrowser
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+
+targets:
+  OpenBrowser:
+    type: application
+    platform: iOS
+    sources:
+      - path: OpenBrowser
+        excludes:
+          - "Info.plist"
+          - "AppIcon-1024.png"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.openbrowser.mobile
+        PRODUCT_NAME: OpenBrowser
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: OpenBrowser/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""
+        SUPPORTS_MACCATALYST: NO
+        ENABLE_BITCODE: NO

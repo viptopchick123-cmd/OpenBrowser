@@ -1,0 +1,114 @@
+name: Mobile Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Generate temporary signing key
+        working-directory: mobile/android
+        run: |
+          keytool -genkeypair -keystore openbrowser.keystore -alias openbrowser \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass openbrowser -keypass openbrowser \
+            -dname "CN=Open Browser, O=Open Browser, C=RU"
+
+      - name: Build APK
+        working-directory: mobile/android
+        env:
+          RELEASE_STORE_FILE: ${{ github.workspace }}/mobile/android/openbrowser.keystore
+          RELEASE_STORE_PASSWORD: openbrowser
+          RELEASE_KEY_ALIAS: openbrowser
+          RELEASE_KEY_PASSWORD: openbrowser
+        run: gradle assembleRelease --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenBrowser-APK
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build unsigned IPA
+        working-directory: mobile/ios
+        run: |
+          xcodegen generate
+          xcodebuild -project OpenBrowser.xcodeproj \
+            -scheme OpenBrowser \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          mkdir -p build/ipa/Payload
+          cp -R build/Build/Products/Release-iphoneos/OpenBrowser.app build/ipa/Payload/
+          cd build/ipa
+          zip -qry OpenBrowser-Mobile-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenBrowser-IPA
+          path: mobile/ios/build/ipa/OpenBrowser-Mobile-unsigned.ipa
+          if-no-files-found: error
+
+  release:
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Prepare release files
+        run: |
+          mkdir -p release
+          cp artifacts/app-release.apk release/OpenBrowser-Mobile.apk
+          cp artifacts/OpenBrowser-Mobile-unsigned.ipa release/OpenBrowser-Mobile-unsigned.ipa
+          ls -lh release
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mobile-v1.0.0
+          name: Open Browser Mobile 1.0.0
+          body: |
+            Мобильная версия Open Browser для телефонов.
+
+            - `OpenBrowser-Mobile.apk` — для Android (установить, разрешив установку из неизвестных источников).
+            - `OpenBrowser-Mobile-unsigned.ipa` — для iPhone (неподписанный файл; подпишите его своим Apple ID через AltStore, Sideloadly или TrollStore).
+
+            В мобильной версии упрощённый интерфейс: меню слева, вкладки справа, поисковая строка сверху, только основные кнопки навигации снизу.
+          files: |
+            release/OpenBrowser-Mobile.apk
+            release/OpenBrowser-Mobile-unsigned.ipa
+          fail_on_unmatched_files: true

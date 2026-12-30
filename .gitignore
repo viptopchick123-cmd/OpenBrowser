@@ -4,5 +4,15 @@ dist/
 *.png
 !build/icon.png
 !build/icon.ico
-build/installer/*.exe
+!mobile/**/*.png
 build/updater/*.exe
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/*.keystore
+mobile/android/local.properties
+mobile/ios/build/
+mobile/ios/OpenBrowser.xcodeproj/
+mobile/ios/DerivedData/
+*.ipa
+*.apk
