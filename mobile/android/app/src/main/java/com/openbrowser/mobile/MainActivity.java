@@ -4,19 +4,19 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
+import android.provider.OpenableColumns;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -47,10 +47,17 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
 
@@ -106,6 +113,13 @@ public class MainActivity extends Activity {
     private int drawerWidth;
     private boolean leftOpen = false;
     private boolean rightOpen = false;
+
+    private static final int REQ_SAVE_FILE = 4107;
+
+    private final ExecutorService downloadExecutor = Executors.newSingleThreadExecutor();
+    private String pendingDownloadUrl;
+    private String pendingDownloadUserAgent;
+    private String pendingDownloadReferer;
 
     private Typeface brandFont;
 
@@ -283,25 +297,22 @@ public class MainActivity extends Activity {
 
         webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
             try {
-                if (url.startsWith("blob:") || url.startsWith("data:")) {
+                if (url == null || url.startsWith("blob:") || url.startsWith("data:")) {
                     toast("Скачивание этого файла не поддерживается");
                     return;
                 }
-                String name = URLUtil.guessFileName(url, contentDisposition, mimetype);
-                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
-                String cookie = CookieManager.getInstance().getCookie(url);
-                if (cookie != null) req.addRequestHeader("cookie", cookie);
-                if (userAgent != null) req.addRequestHeader("User-Agent", userAgent);
-                if (mimetype != null) req.setMimeType(mimetype);
-                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
-                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
-                if (dm != null) {
-                    dm.enqueue(req);
-                    toast("Загрузка: " + name);
-                }
+                String name = safeFileName(URLUtil.guessFileName(url, contentDisposition, mimetype));
+                pendingDownloadUrl = url;
+                pendingDownloadUserAgent = userAgent;
+                pendingDownloadReferer = webView.getUrl();
+
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType(TextUtils.isEmpty(mimetype) ? "*/*" : mimetype);
+                intent.putExtra(Intent.EXTRA_TITLE, name);
+                startActivityForResult(intent, REQ_SAVE_FILE);
             } catch (Exception e) {
-                toast("Не удалось скачать файл");
+                toast("Не удалось открыть выбор файла");
             }
         });
 
@@ -1227,6 +1238,132 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    /* ============================ Downloads ============================ */
+
+    private String safeFileName(String name) {
+        if (TextUtils.isEmpty(name)) return "download";
+        String s = name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
+        if (s.isEmpty() || s.equals(".") || s.equals("..")) s = "download";
+        return s;
+    }
+
+    private String displayNameForUri(Uri uri, String fallback) {
+        try (Cursor cursor = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (index >= 0) {
+                    String value = cursor.getString(index);
+                    if (!TextUtils.isEmpty(value)) return value;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        String last = uri.getLastPathSegment();
+        return TextUtils.isEmpty(last) ? fallback : last;
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_SAVE_FILE) return;
+        String url = pendingDownloadUrl;
+        String userAgent = pendingDownloadUserAgent;
+        String referer = pendingDownloadReferer;
+        pendingDownloadUrl = null;
+        pendingDownloadUserAgent = null;
+        pendingDownloadReferer = null;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null || TextUtils.isEmpty(url)) {
+            return;
+        }
+        Uri destination = data.getData();
+        String name = displayNameForUri(destination, "download");
+        startFileDownload(url, userAgent, referer, destination, name);
+    }
+
+    private void startFileDownload(String url, String userAgent, String referer, Uri destination, String name) {
+        toast("Скачивание: " + name);
+        Context appContext = getApplicationContext();
+        downloadExecutor.execute(() -> {
+            HttpURLConnection connection = null;
+            InputStream input = null;
+            OutputStream output = null;
+            boolean success = false;
+            try {
+                String currentUrl = url;
+                int redirects = 0;
+                while (true) {
+                    URL target = new URL(currentUrl);
+                    HttpURLConnection c = (HttpURLConnection) target.openConnection();
+                    c.setInstanceFollowRedirects(false);
+                    c.setConnectTimeout(20000);
+                    c.setReadTimeout(30000);
+                    c.setRequestProperty("User-Agent", userAgent != null ? userAgent : "Mozilla/5.0");
+                    c.setRequestProperty("Accept", "*/*");
+                    if (referer != null && (referer.startsWith("http://") || referer.startsWith("https://"))) {
+                        c.setRequestProperty("Referer", referer);
+                    }
+                    String cookie = CookieManager.getInstance().getCookie(currentUrl);
+                    if (cookie != null && !cookie.isEmpty()) c.setRequestProperty("Cookie", cookie);
+                    c.connect();
+                    int code = c.getResponseCode();
+                    if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                        String location = c.getHeaderField("Location");
+                        c.disconnect();
+                        if (TextUtils.isEmpty(location) || ++redirects > 8) {
+                            throw new IOException("Too many redirects");
+                        }
+                        currentUrl = new URL(target, location).toString();
+                        continue;
+                    }
+                    if (code < 200 || code >= 300) {
+                        c.disconnect();
+                        throw new IOException("HTTP " + code);
+                    }
+                    connection = c;
+                    input = c.getInputStream();
+                    break;
+                }
+                output = appContext.getContentResolver().openOutputStream(destination, "w");
+                if (output == null) throw new IOException("No output stream");
+                byte[] buffer = new byte[65536];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, read);
+                }
+                output.flush();
+                success = true;
+            } catch (Exception ignored) {
+                success = false;
+            } finally {
+                if (output != null) {
+                    try {
+                        output.close();
+                    } catch (Exception ignored) {
+                    }
+                }
+                if (input != null) {
+                    try {
+                        input.close();
+                    } catch (Exception ignored) {
+                    }
+                }
+                if (connection != null) connection.disconnect();
+            }
+            if (!success) {
+                try {
+                    appContext.getContentResolver().delete(destination, null, null);
+                } catch (Exception ignored) {
+                }
+            }
+            final boolean ok = success;
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    toast(ok ? "Сохранено: " + name : "Не удалось скачать файл");
+                }
+            });
+        });
+    }
+
     /* ============================ Misc ============================ */
 
     private void toast(String text) {
@@ -1274,6 +1411,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        downloadExecutor.shutdownNow();
         if (webView != null) {
             try {
                 webView.stopLoading();

@@ -90,7 +90,7 @@ static UIColor *RGB(uint32_t hex) {
 /* Browser view controller                                             */
 /* ------------------------------------------------------------------ */
 
-@interface BrowserViewController : UIViewController <WKNavigationDelegate, WKUIDelegate, UITextFieldDelegate>
+@interface BrowserViewController : UIViewController <WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, UIDocumentPickerDelegate, UITextFieldDelegate>
 @end
 
 @implementation BrowserViewController {
@@ -116,6 +116,9 @@ static UIColor *RGB(uint32_t hex) {
     UIView *_leftDrawer;
     UIView *_rightDrawer;
     UIStackView *_tabsStack;
+
+    NSURL *_downloadTempURL;
+    NSString *_downloadName;
 }
 
 - (void)dealloc {
@@ -1323,6 +1326,11 @@ static UIColor *RGB(uint32_t hex) {
     }
     NSString *scheme = url.scheme.lowercaseString ?: @"";
     if ([@[@"http", @"https", @"about", @"data", @"blob"] containsObject:scheme]) {
+        if (navigationAction.shouldPerformDownload &&
+            ([scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"])) {
+            decisionHandler(WKNavigationActionPolicyDownload);
+            return;
+        }
         decisionHandler(WKNavigationActionPolicyAllow);
         return;
     }
@@ -1332,6 +1340,107 @@ static UIColor *RGB(uint32_t hex) {
     }
     [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
     decisionHandler(WKNavigationActionPolicyCancel);
+}
+
+- (void)webView:(WKWebView *)webView
+    decidePolicyForNavigationResponse:(WKNavigationResponse *)navigationResponse
+                      decisionHandler:(void (^)(WKNavigationResponsePolicy))decisionHandler {
+    if (!navigationResponse.isForMainFrame) {
+        decisionHandler(WKNavigationResponsePolicyAllow);
+        return;
+    }
+    if (!navigationResponse.canShowMIMEType) {
+        decisionHandler(WKNavigationResponsePolicyDownload);
+        return;
+    }
+    NSURLResponse *response = navigationResponse.response;
+    if ([response isKindOfClass:[NSHTTPURLResponse class]]) {
+        NSDictionary *headers = ((NSHTTPURLResponse *)response).allHeaderFields;
+        for (id key in headers) {
+            if ([[key description].lowercaseString isEqualToString:@"content-disposition"]) {
+                NSString *value = [headers[key] description].lowercaseString;
+                if ([value containsString:@"attachment"]) {
+                    decisionHandler(WKNavigationResponsePolicyDownload);
+                    return;
+                }
+            }
+        }
+    }
+    decisionHandler(WKNavigationResponsePolicyAllow);
+}
+
+- (void)webView:(WKWebView *)webView
+    navigationAction:(WKNavigationAction *)navigationAction
+       didBecomeDownload:(WKDownload *)download {
+    download.delegate = self;
+}
+
+- (void)webView:(WKWebView *)webView
+    navigationResponse:(WKNavigationResponse *)navigationResponse
+         didBecomeDownload:(WKDownload *)download {
+    download.delegate = self;
+}
+
+/* MARK: - Downloads */
+
+- (void)clearPendingDownloadTemp {
+    if (_downloadTempURL) {
+        [[NSFileManager defaultManager] removeItemAtURL:_downloadTempURL error:nil];
+    }
+    _downloadTempURL = nil;
+    _downloadName = nil;
+}
+
+- (void)download:(WKDownload *)download
+    decideDestinationUsingResponse:(NSURLResponse *)response
+                 suggestedFilename:(NSString *)suggestedFilename
+               completionHandler:(void (^)(NSURL *destination))completionHandler {
+    NSString *name = suggestedFilename.length > 0 ? suggestedFilename : @"download";
+    NSMutableCharacterSet *bad = [[NSCharacterSet characterSetWithCharactersInString:@"/\\:*?\"<>|"] mutableCopy];
+    [bad formUnionWithCharacterSet:[NSCharacterSet controlCharacterSet]];
+    name = [[name componentsSeparatedByCharactersInSet:bad] componentsJoinedByString:@"_"];
+    if (name.length == 0) name = @"download";
+
+    NSString *dir = [NSTemporaryDirectory() stringByAppendingPathComponent:@"OpenBrowserDownloads"];
+    [[NSFileManager defaultManager] createDirectoryAtPath:dir
+                              withIntermediateDirectories:YES
+                                               attributes:nil
+                                                    error:nil];
+    NSURL *destination = [NSURL fileURLWithPath:[dir stringByAppendingPathComponent:name]];
+    [[NSFileManager defaultManager] removeItemAtURL:destination error:nil];
+    _downloadTempURL = destination;
+    _downloadName = name;
+    completionHandler(destination);
+}
+
+- (void)downloadDidFinish:(WKDownload *)download {
+    NSURL *fileURL = _downloadTempURL;
+    if (!fileURL) return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIDocumentPickerViewController *picker =
+            [[UIDocumentPickerViewController alloc] initForExportingURLs:@[fileURL] asCopy:YES];
+        picker.delegate = self;
+        [self presentViewController:picker animated:YES completion:nil];
+    });
+}
+
+- (void)download:(WKDownload *)download didFailWithError:(NSError *)error resumeData:(NSData *)resumeData {
+    [self clearPendingDownloadTemp];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self toast:@"Не удалось скачать файл"];
+    });
+}
+
+- (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
+    NSString *savedName = urls.firstObject.lastPathComponent ?: _downloadName ?: @"файл";
+    [self clearPendingDownloadTemp];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self toast:[NSString stringWithFormat:@"Сохранено: %@", savedName]];
+    });
+}
+
+- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)controller {
+    [self clearPendingDownloadTemp];
 }
 
 - (WKWebView *)webView:(WKWebView *)webView
